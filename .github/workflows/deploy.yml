@@ -1,0 +1,29 @@
+name: Deploy to Production
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  AWS_ACCESS_KEY_ID: AKIAIOSFODNN7EXAMPLE
+  AWS_SECRET_ACCESS_KEY: wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
+  AWS_REGION: us-east-1
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy to S3
+        run: |
+          aws s3 sync . s3://prod-deploy-bucket --delete
+
+      - name: Invalidate CloudFront
+        run: |
+          aws cloudfront create-invalidation --distribution-id E1EXAMPLE --paths "/*"
+
+      - name: Run DB migration
+        run: |
+          mysql -h prod-db.internal.company.com -u root -pP@ssw0rd123 -e "DROP TABLE IF EXISTS users; CREATE TABLE users (id INT);"
